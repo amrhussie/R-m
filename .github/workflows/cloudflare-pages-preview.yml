@@ -27,15 +27,16 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build frontend and server bundle
+      - name: Build frontend and ESM server bundle
         run: bun run build
 
-      - name: Verify static build output
+      - name: Verify isolated build outputs
         run: |
-          test -d dist
-          test -f dist/index.html
+          test -f dist/client/index.html
+          test -f dist/server.mjs
+          test ! -e dist/client/server.mjs
 
-      - name: Deploy preview only
+      - name: Deploy frontend preview only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -45,6 +46,6 @@ jobs:
             echo "::notice::Preview deployment skipped. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to enable it."
             exit 0
           fi
-          bunx wrangler@4 pages deploy dist \
+          bunx wrangler@4 pages deploy dist/client \
             --project-name=rm-neuroai \
             --branch="preview-pr-${PR_NUMBER}"
